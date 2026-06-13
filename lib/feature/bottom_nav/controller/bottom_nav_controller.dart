@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:websocket_based_messaging_system/feature/message/view/message_screen.dart';
 
 class BottomNavBarController extends GetxController{
   var selectedIndex = 0.obs;
   final List<Map<String, dynamic>> navItems = [
-    {
-      'icon': Icons.home,
-      'title': 'Home',
-    },
     {
       'icon': Icons.message,
       'title': 'Message',
@@ -23,9 +20,8 @@ class BottomNavBarController extends GetxController{
   }
 
   final List<Widget> pages = [
-
-    // HomeScreen(),
-    // MessageScreen(),
+    MessageScreen(),
+    Center(child: Text("Profile Screen"))
     // ProfileScreen()
   ];
 }

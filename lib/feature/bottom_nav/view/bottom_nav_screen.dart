@@ -31,7 +31,6 @@ class BottomNavBarScreen extends StatelessWidget {
           children: [
             _navItem(0),
             _navItem(1),
-            _navItem(2),
           ],
         ),
       ),
