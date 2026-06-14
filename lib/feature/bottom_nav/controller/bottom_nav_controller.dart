@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:websocket_based_messaging_system/feature/message/view/message_screen.dart';
+import 'package:websocket_based_messaging_system/feature/profile/view/profile_screen.dart';
 
 class BottomNavBarController extends GetxController{
   var selectedIndex = 0.obs;
@@ -21,7 +22,6 @@ class BottomNavBarController extends GetxController{
 
   final List<Widget> pages = [
     MessageScreen(),
-    Center(child: Text("Profile Screen"))
-    // ProfileScreen()
+    ProfileScreen()
   ];
 }
