@@ -69,7 +69,7 @@ void logoutBottomSheet(BuildContext context, ProfileController controller) {
                   textColor: AppColors.whiteColor,
                   onTap: () {
                     Get.back();
-                    controller.logoutTap();
+                    //controller.logoutTap();
                   },
                 ),
               ],

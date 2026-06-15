@@ -21,7 +21,7 @@ class MessageScreen extends StatelessWidget {
             children: [
               const SizedBox(height: 15),
               Text(
-                "Message",
+                "User List",
                 style: globalTextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,

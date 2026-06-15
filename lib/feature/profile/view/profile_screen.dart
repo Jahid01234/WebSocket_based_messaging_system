@@ -13,65 +13,74 @@ class ProfileScreen extends StatelessWidget {
 
   final ProfileController controller = Get.put(ProfileController());
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(
           children: [
             SizedBox(height: getHeight(60)),
+
             AppBackButton(
               title: "Profile",
               showBackButton: Get.key.currentState!.canPop(),
             ),
+
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   children: [
                     SizedBox(height: getHeight(60)),
-                    Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.account_circle_outlined,
-                            size: 40,
-                          ),
-                          SizedBox(height: getHeight(10)),
-                          Text(
-                            "Md. Jahid Hasan",
-                            style: globalTextStyle(
+
+                    Obx(() {
+                      return Center(
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.account_circle_outlined,
+                              size: 50,
+                            ),
+
+                            SizedBox(height: getHeight(10)),
+
+                            Text(
+                              controller.name.value,
+                              style: globalTextStyle(
                                 fontSize: 18,
                                 color: AppColors.blackColor,
-                                fontWeight: FontWeight.w500
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                          Text(
-                            "jahid@gmail.com",
-                            style: globalTextStyle(
+
+                            Text(
+                              controller.email.value,
+                              style: globalTextStyle(
                                 fontSize: 15,
                                 color: AppColors.greyColor,
-                                fontWeight: FontWeight.w500
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
+                          ],
+                        ),
+                      );
+                    }),
+
                     SizedBox(height: getHeight(30)),
                     Divider(color: AppColors.greyColor.withValues(alpha: 0.3)),
+
                     SizedBox(height: getHeight(20)),
+
                     ProfileComponentTile(
                       icon: Icons.logout,
                       iconColor: Colors.red,
                       title: "Logout",
                       titleColor: Colors.red,
                       onTap: () {
-                        logoutBottomSheet(context,controller);
+                        controller.logout();
                       },
                     ),
+
                     SizedBox(height: getHeight(30)),
                   ],
                 ),

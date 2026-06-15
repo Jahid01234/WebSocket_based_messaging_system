@@ -25,15 +25,12 @@ class MessageController extends GetxController {
 
   TextEditingController messageController = TextEditingController();
 
-  // UserProfileController userProfileController = Get.put(
-  //   UserProfileController(),
-  // );
+
 
   @override
   void onInit() async {
     super.onInit();
     debugPrint("currentUserId: $currentUserId");
-
     authentication();
   }
 
@@ -51,8 +48,7 @@ class MessageController extends GetxController {
       print("Current User ID: $currentUserId");
     }
 
-    //_webSocketService.connect('wss://jm9ffg7n-5005.inc1.devtunnels.ms/', token);
-    _webSocketService.connect('wss://echo.websocket.org', token);
+    _webSocketService.connect('ws://10.11.65.121:5005', token);
     _webSocketService.sendMessage("messageList");
 
     _webSocketService.onMessageReceived = (message) {
@@ -116,6 +112,7 @@ class MessageController extends GetxController {
           }).toList(),
         );
       }
+
 
       if (message['event'] == 'NEW_MESSAGE' ||
           message['event'] == 'message' ||
