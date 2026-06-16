@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:websocket_based_messaging_system/core/network_caller/end_points.dart';
+import 'package:websocket_based_messaging_system/core/service_class/local_service/shared_preferences_helper.dart';
 import 'package:websocket_based_messaging_system/core/service_class/web_socket_service/web_socket_service.dart';
 import 'package:websocket_based_messaging_system/feature/message/model/message_model.dart';
 
@@ -18,6 +18,7 @@ class MessageController extends GetxController {
   String currentUserId = '';
   String currentUserName = '';
   String currentUserProfileImage = '';
+  String currentReceiverName = '';
   // final ImagePicker _imagePicker = ImagePicker();
   final RxList<ChatMessage> chatMessages = <ChatMessage>[].obs;
   final RxList<Map<String, dynamic>> messagesList =
@@ -35,20 +36,19 @@ class MessageController extends GetxController {
   }
 
   Future<void> authentication() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    var token = prefs.getString('token') ?? '';
+    final userData = await SharePref.getUserData();
 
-    currentUserId = prefs.getString('userId') ?? '';
-
-    currentUserName = prefs.getString('userName') ?? 'Me';
-    currentUserProfileImage = prefs.getString('userProfileImage') ?? '';
+    currentUserId = userData?['id'] ?? '';
+    currentUserName = userData?['fullName'] ?? 'Me';
+    currentUserProfileImage = userData?['profileImage'] ?? '';
+    final token = userData?['token'] ?? '';
 
     if (kDebugMode) {
       print("Token: $token");
       print("Current User ID: $currentUserId");
     }
 
-    _webSocketService.connect('ws://10.11.65.121:5005', token);
+    _webSocketService.connect(Urls.webSocketUrl, token);
     _webSocketService.sendMessage("messageList");
 
     _webSocketService.onMessageReceived = (message) {
@@ -97,7 +97,7 @@ class MessageController extends GetxController {
             final bool isMe = chat['senderId'] == currentUserId;
 
             return ChatMessage(
-              userName: isMe ? currentUserName : 'User',
+              userName: isMe ? currentUserName : currentReceiverName,
               text: chat['message'],
               imageUrl: (chat['files'] != null && chat['files'].isNotEmpty)
                   ? chat['files'][0]
@@ -112,6 +112,8 @@ class MessageController extends GetxController {
           }).toList(),
         );
       }
+
+
 
 
       if (message['event'] == 'NEW_MESSAGE' ||
@@ -157,7 +159,9 @@ class MessageController extends GetxController {
     };
   }
 
-  void fetchMessage(String receiverId) {
+  void fetchMessage(String receiverId, String receiverName) {
+    currentReceiverName = receiverName;
+
     if (_webSocketService.channel == null) {
       if (kDebugMode) {
         print("WebSocket channel is not connected.");
@@ -169,6 +173,7 @@ class MessageController extends GetxController {
       jsonEncode({"event": "fetchChats", "receiverId": receiverId}),
     );
   }
+
 
   void sendMessage(String receiverId, String message, {List<String>? images}) {
     String trimmedMessage = message.trim();

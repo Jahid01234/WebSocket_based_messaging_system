@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:websocket_based_messaging_system/core/const/app_size.dart';
 import 'package:websocket_based_messaging_system/core/style/global_text_style.dart';
 import 'package:websocket_based_messaging_system/feature/message/controller/message_controller.dart';
 import 'package:websocket_based_messaging_system/feature/message/view/widgets/chat_bubble.dart';
@@ -24,7 +25,7 @@ class ChatScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    controller.fetchMessage(receiverId!);
+    controller.fetchMessage(receiverId!,receiverName!);
     debugPrint("Receiver ID: $receiverId");
 
     return Scaffold(
@@ -36,22 +37,82 @@ class ChatScreen extends StatelessWidget {
           child: SafeArea(
             child: Column(
               children: [
+                SizedBox(height: getHeight(20)),
+                // Row(
+                //   children: [
+                //     GestureDetector(
+                //       onTap: () => Get.back(),
+                //       child: const Icon(Icons.arrow_back),
+                //     ),
+                //     Expanded(
+                //       child: Center(
+                //         child: Text(
+                //           "Chat Screen",
+                //           style: globalTextStyle(
+                //             fontSize: 20,
+                //             fontWeight: FontWeight.bold,
+                //             color: Colors.black,
+                //           ),
+                //         ),
+                //       ),
+                //     ),
+                //   ],
+                // ),
                 Row(
                   children: [
                     GestureDetector(
                       onTap: () => Get.back(),
                       child: const Icon(Icons.arrow_back),
                     ),
+                    const SizedBox(width: 12),
+
+                    // Profile Avatar
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundImage: (receiverImage != null && receiverImage!.isNotEmpty)
+                          ? NetworkImage(receiverImage!)
+                          : const NetworkImage(
+                        'https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png',
+                      ),
+                    ),
+
+                    const SizedBox(width: 10),
+
+                    // Name + Online Status
                     Expanded(
-                      child: Center(
-                        child: Text(
-                          "Message",
-                          style: globalTextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            receiverName ?? 'User',
+                            style: globalTextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
+                          Row(
+                            children: [
+                              Container(
+                                height: 8,
+                                width: 8,
+                                decoration: const BoxDecoration(
+                                  color: Colors.green,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Online',
+                                style: globalTextStyle(
+                                  fontSize: 12,
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ],
