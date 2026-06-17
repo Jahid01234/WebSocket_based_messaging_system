@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:websocket_based_messaging_system/core/style/global_text_style.dart';
@@ -54,7 +53,7 @@ class ChatInputBar extends StatelessWidget {
               ],
             )
                 : GestureDetector(
-              onTap: () => (){},
+              onTap: () => controller.selectImage(),
               child: Icon(Icons.image, size: 24),
             ),
 
@@ -73,12 +72,12 @@ class ChatInputBar extends StatelessWidget {
                     color: Colors.black.withAlpha(180),
                   ),
                 ),
-                onEditingComplete: () {
+                onEditingComplete: () async {
                   final text = controller.messageController.text.trim();
                   if (text.isNotEmpty ||
                       controller.selectedImagePath.value.isNotEmpty) {
                     if (controller.selectedImagePath.value.isNotEmpty) {
-                      //controller.uploadImage(receiverId!, text);
+                      await controller.uploadImage(receiverId!, text);
                     } else {
                       controller.sendMessage(receiverId!, text);
                     }
@@ -89,12 +88,12 @@ class ChatInputBar extends StatelessWidget {
             ),
 
             GestureDetector(
-              onTap: () {
+              onTap: () async {
                 final text = controller.messageController.text.trim();
                 if (text.isNotEmpty ||
                     controller.selectedImagePath.value.isNotEmpty) {
                   if (controller.selectedImagePath.value.isNotEmpty) {
-                    //controller.uploadImage(receiverId!, text);
+                    await controller.uploadImage(receiverId!, text);
                   } else {
                     controller.sendMessage(receiverId!, text);
                   }

@@ -38,85 +38,82 @@ class ChatScreen extends StatelessWidget {
             child: Column(
               children: [
                 SizedBox(height: getHeight(20)),
-                // Row(
-                //   children: [
-                //     GestureDetector(
-                //       onTap: () => Get.back(),
-                //       child: const Icon(Icons.arrow_back),
-                //     ),
-                //     Expanded(
-                //       child: Center(
-                //         child: Text(
-                //           "Chat Screen",
-                //           style: globalTextStyle(
-                //             fontSize: 20,
-                //             fontWeight: FontWeight.bold,
-                //             color: Colors.black,
-                //           ),
-                //         ),
-                //       ),
-                //     ),
-                //   ],
-                // ),
-                Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => Get.back(),
-                      child: const Icon(Icons.arrow_back),
-                    ),
-                    const SizedBox(width: 12),
+                Obx(() {
+                  final isOnline = controller.onlineStatus[receiverId] ?? false;
+                  String getLastSeenText(String userId) {
+                    final isOnline = controller.onlineStatus[userId] ?? false;
+                    if (isOnline) return 'Online';
 
-                    // Profile Avatar
-                    CircleAvatar(
-                      radius: 20,
-                      backgroundImage: (receiverImage != null && receiverImage!.isNotEmpty)
-                          ? NetworkImage(receiverImage!)
-                          : const NetworkImage(
-                        'https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png',
+                    final lastSeenStr = controller.lastSeenMap[userId];
+                    if (lastSeenStr == null) return 'Offline';
+
+                    final lastSeenTime = DateTime.tryParse(lastSeenStr)?.toLocal();
+                    if (lastSeenTime == null) return 'Offline';
+
+                    final now = DateTime.now();
+                    final diff = now.difference(lastSeenTime);
+
+                    if (diff.inMinutes < 1) return 'Last seen just now';
+                    if (diff.inMinutes < 60) return 'Last seen ${diff.inMinutes} min ago';
+                    if (diff.inHours < 24) return 'Last seen ${diff.inHours} hour${diff.inHours > 1 ? 's' : ''} ago';
+                    return 'Last seen ${diff.inDays} day${diff.inDays > 1 ? 's' : ''} ago';
+                  }
+
+                  return Row(
+                    children: [
+                      GestureDetector(
+                        onTap: () => Get.back(),
+                        child: const Icon(Icons.arrow_back),
                       ),
-                    ),
-
-                    const SizedBox(width: 10),
-
-                    // Name + Online Status
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            receiverName ?? 'User',
-                            style: globalTextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
+                      const SizedBox(width: 12),
+                      CircleAvatar(
+                        radius: 20,
+                        backgroundImage: (receiverImage != null && receiverImage!.isNotEmpty)
+                            ? NetworkImage(receiverImage!)
+                            : const NetworkImage(
+                          'https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              receiverName ?? 'User',
+                              style: globalTextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black,
+                              ),
                             ),
-                          ),
-                          Row(
-                            children: [
-                              Container(
-                                height: 8,
-                                width: 8,
-                                decoration: const BoxDecoration(
-                                  color: Colors.green,
-                                  shape: BoxShape.circle,
+                            Row(
+                              children: [
+                                Container(
+                                  height: 8,
+                                  width: 8,
+                                  decoration: BoxDecoration(
+                                    color: isOnline ? Colors.green : Colors.grey,
+                                    shape: BoxShape.circle,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Online',
-                                style: globalTextStyle(
-                                  fontSize: 12,
-                                  color: Colors.green,
-                                  fontWeight: FontWeight.w400,
+                                const SizedBox(width: 4),
+                                Text(
+                                  getLastSeenText(receiverId!),
+                                  style: globalTextStyle(
+                                    fontSize: 12,
+                                    color: isOnline ? Colors.green : Colors.grey,
+                                    fontWeight: FontWeight.w400,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  );
+                }),
                 const SizedBox(height: 20),
                 Expanded(
                   child: Obx(() {

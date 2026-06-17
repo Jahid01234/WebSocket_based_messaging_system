@@ -20,6 +20,8 @@ dependencies:
   flutter_easyloading: ^3.0.5
   firebase_core: ^4.10.0
   firebase_auth: ^6.5.2
+  image_picker: ^1.2.2
+  path: ^1.9.0
 
 dev_dependencies:
   flutter_test:

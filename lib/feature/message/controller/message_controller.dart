@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/http.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
 import 'package:websocket_based_messaging_system/core/network_caller/end_points.dart';
 import 'package:websocket_based_messaging_system/core/service_class/local_service/shared_preferences_helper.dart';
 import 'package:websocket_based_messaging_system/core/service_class/web_socket_service/web_socket_service.dart';
@@ -19,12 +23,15 @@ class MessageController extends GetxController {
   String currentUserName = '';
   String currentUserProfileImage = '';
   String currentReceiverName = '';
-  // final ImagePicker _imagePicker = ImagePicker();
+  final ImagePicker _imagePicker = ImagePicker();
   final RxList<ChatMessage> chatMessages = <ChatMessage>[].obs;
   final RxList<Map<String, dynamic>> messagesList =
       <Map<String, dynamic>>[].obs;
-
+  final RxMap<String, bool> onlineStatus = <String, bool>{}.obs;
+  final RxMap<String, String> lastSeenMap = <String, String>{}.obs;
   TextEditingController messageController = TextEditingController();
+
+
 
 
 
@@ -56,6 +63,19 @@ class MessageController extends GetxController {
         print("Received socket message in controller: $message");
       }
 
+      if (message['event'] == 'USER_STATUS') {
+        final userId = message['userId'];
+        final isOnline = message['isOnline'] ?? false;
+        if (userId != null) {
+          onlineStatus[userId] = isOnline;
+          // ✅ এটা আছে কিনা দেখো
+          if (!isOnline && message['lastSeen'] != null) {
+            lastSeenMap[userId] = message['lastSeen'];
+            if (kDebugMode) print("Last seen saved: ${message['lastSeen']}");
+          }
+        }
+      }
+
       if (message['event'] == 'messageList') {
         List<dynamic> data = message['data'];
         messagesList.assignAll(
@@ -80,6 +100,7 @@ class MessageController extends GetxController {
               'name': otherUser['fullName'] ?? 'Unknown',
               'image': otherUser['profileImage'] ?? '',
               'message': lastMessage['message'] ?? '',
+              'isOnline': onlineStatus[otherUser['id']] ?? false,
               'date':
               "${dateTime.year}-${dateTime.month.toString().padLeft(2, '0')}-${dateTime.day.toString().padLeft(2, '0')}",
               'time':
@@ -187,68 +208,85 @@ class MessageController extends GetxController {
     messageController.clear();
   }
 
-  // Future<void> selectImage() async {
-  //   try {
-  //     final XFile? image = await _imagePicker.pickImage(
-  //       source: ImageSource.gallery,
-  //     );
-  //     if (image != null) {
-  //       selectedImagePath.value = image.path;
-  //       debugPrint("Image selected: ${image.path}");
-  //     }
-  //   } catch (e) {
-  //     debugPrint("Error selecting image: $e");
-  //   }
-  // }
+  Future<void> selectImage() async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (image != null) {
+        selectedImagePath.value = image.path;
+        debugPrint("Image selected: ${image.path}");
+      }
+    } catch (e) {
+      debugPrint("Error selecting image: $e");
+    }
+  }
 
-  // Future<void> uploadImage(String receiverId, String message) async {
-  //   if (selectedImagePath.value.isEmpty) return;
-  //
-  //   try {
-  //     SharedPreferences prefs = await SharedPreferences.getInstance();
-  //     String? token = prefs.getString('token');
-  //     if (token == null) {
-  //       if (kDebugMode) {
-  //         print("Token not found");
-  //       }
-  //       return;
-  //     }
-  //
-  //     var uri = Uri.parse('${Urls.baseUrl}/chats/image-upload');
-  //     var request = http.MultipartRequest('POST', uri)
-  //       ..headers['Authorization'] = token;
-  //
-  //     // Attach the selected image
-  //     var file = await http.MultipartFile.fromPath(
-  //       'images',
-  //       selectedImagePath.value,
-  //     );
-  //     request.files.add(file);
-  //
-  //     var response = await request.send();
-  //     if (response.statusCode == 200) {
-  //       var responseBody = await response.stream.bytesToString();
-  //       var responseJson = jsonDecode(responseBody);
-  //
-  //       var imageUrl = responseJson['data'][0];
-  //       if (kDebugMode) {
-  //         print('Image URL: $imageUrl');
-  //       }
-  //
-  //       sendMessage(receiverId, message, images: [imageUrl]);
-  //
-  //       selectedImagePath.value = "";
-  //     } else {
-  //       if (kDebugMode) {
-  //         print('Failed to upload image: ${response.statusCode}');
-  //       }
-  //     }
-  //   } catch (e) {
-  //     if (kDebugMode) {
-  //       print('Error uploading image: $e');
-  //     }
-  //   }
-  // }
+
+  Future<void> uploadImage(String receiverId, String message) async {
+    final ext = p.extension(selectedImagePath.value).toLowerCase();
+
+    final mimeType = {
+      '.jpg':  'jpeg',
+      '.jpeg': 'jpeg',
+      '.png':  'png',
+      '.gif':  'gif',
+      '.webp': 'webp',
+    }[ext] ?? 'jpeg';
+
+
+    if (selectedImagePath.value.isEmpty) return;
+
+    try {
+      final userData = await SharePref.getUserData();
+      final String? token = userData?['token'];
+
+      if (token == null || token.isEmpty) {
+        if (kDebugMode) print("Token not found");
+        return;
+      }
+
+      // ✅ Debug: token format দেখো
+      if (kDebugMode) print("Token being sent: $token");
+
+      final baseUrl = Urls.baseUrlUploadImage.endsWith('/')
+          ? Urls.baseUrlUploadImage.substring(0, Urls.baseUrlUploadImage.length - 1)
+          : Urls.baseUrlUploadImage;
+
+      var uri = Uri.parse('$baseUrl/chats/image-upload');
+      if (kDebugMode) print("Upload URL: $uri");
+
+      var request = http.MultipartRequest('POST', uri)
+        ..headers['Authorization'] = token;
+
+      var file = await http.MultipartFile.fromPath(
+        'images',
+        selectedImagePath.value,
+        contentType: MediaType('image', mimeType),
+      );
+      request.files.add(file);
+
+      var streamedResponse = await request.send();
+      var responseBody = await streamedResponse.stream.bytesToString();
+
+      if (kDebugMode) {
+        print('Status: ${streamedResponse.statusCode}');
+        print('Response: $responseBody');
+      }
+
+      if (streamedResponse.statusCode == 200) {
+        var responseJson = jsonDecode(responseBody);
+        var imageUrl = responseJson['data'][0];
+        if (kDebugMode) print('Image URL: $imageUrl');
+
+        sendMessage(receiverId, message, images: [imageUrl]);
+        selectedImagePath.value = "";
+      }
+    } catch (e) {
+      if (kDebugMode) print('Error uploading image: $e');
+    }
+  }
 
   String _formatTime(String isoString) {
     try {
