@@ -53,7 +53,7 @@ const WebSocket = require('ws');
 const multer   = require('multer');
 const path     = require('path');
 const fs       = require('fs');
-const { randomUUID } = require('crypto'); // Node.js built-in, no install needed
+const { randomUUID } = require('crypto');
 
 const PORT = 5005;
 

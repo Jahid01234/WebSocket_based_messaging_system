@@ -14,27 +14,24 @@ import 'package:websocket_based_messaging_system/feature/message/model/message_m
 
 
 class MessageController extends GetxController {
+  final WebSocketService _webSocketService = WebSocketService();
+  final TextEditingController messageController = TextEditingController();
+  final RxList<ChatMessage> chatMessages = <ChatMessage>[].obs;
   var conversations = <ChatConversation>[].obs;
   var messages = <String, List<Message>>{}.obs;
   var isLoading = false.obs;
 
-  final WebSocketService _webSocketService = WebSocketService();
+  Timer? _lastSeenTimer;
+  final RxInt _timerTick = 0.obs;
   var selectedImagePath = "".obs;
   String currentUserId = '';
   String currentUserName = '';
   String currentUserProfileImage = '';
   String currentReceiverName = '';
   final ImagePicker _imagePicker = ImagePicker();
-  final RxList<ChatMessage> chatMessages = <ChatMessage>[].obs;
-  final RxList<Map<String, dynamic>> messagesList =
-      <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> messagesList = <Map<String, dynamic>>[].obs;
   final RxMap<String, bool> onlineStatus = <String, bool>{}.obs;
   final RxMap<String, String> lastSeenMap = <String, String>{}.obs;
-  TextEditingController messageController = TextEditingController();
-
-  Timer? _lastSeenTimer;
-  final RxInt _timerTick = 0.obs;
-
 
 
 
@@ -46,6 +43,7 @@ class MessageController extends GetxController {
     authentication();
   }
 
+  // authentication part........................................................
   Future<void> authentication() async {
     final userData = await SharePref.getUserData();
 
@@ -190,6 +188,7 @@ class MessageController extends GetxController {
     });
   }
 
+  // Fetch message from server part.............................................
   void fetchMessage(String receiverId, String receiverName) {
     currentReceiverName = receiverName;
 
@@ -205,7 +204,7 @@ class MessageController extends GetxController {
     );
   }
 
-
+  // Send message to server part................................................
   void sendMessage(String receiverId, String message, {List<String>? images}) {
     String trimmedMessage = message.trim();
 
@@ -218,6 +217,7 @@ class MessageController extends GetxController {
     messageController.clear();
   }
 
+  // Pick image from gallery part...............................................
   Future<void> selectImage() async {
     try {
       final XFile? image = await _imagePicker.pickImage(
@@ -234,6 +234,7 @@ class MessageController extends GetxController {
   }
 
 
+  // Send image to server part..................................................
   Future<void> uploadImage(String receiverId, String message) async {
     final ext = p.extension(selectedImagePath.value).toLowerCase();
 
@@ -257,7 +258,6 @@ class MessageController extends GetxController {
         return;
       }
 
-      // ✅ Debug: token format দেখো
       if (kDebugMode) print("Token being sent: $token");
 
       final baseUrl = Urls.baseUrlUploadImage.endsWith('/')
@@ -298,6 +298,7 @@ class MessageController extends GetxController {
     }
   }
 
+  // Track onLine/offLine status................................................
   String getLastSeenText(String userId) {
     _timerTick.value;
     final isOnline = onlineStatus[userId] ?? false;
@@ -318,6 +319,7 @@ class MessageController extends GetxController {
     return 'Last seen ${diff.inDays} day${diff.inDays > 1 ? 's' : ''} ago';
   }
 
+  // Date and Time format.......................................................
   String _formatTime(String isoString) {
     try {
       final dateTime = DateTime.parse(isoString).toLocal();
@@ -329,6 +331,7 @@ class MessageController extends GetxController {
 
   @override
   void onClose() {
+    _lastSeenTimer?.cancel();
     _webSocketService.close();
     super.onClose();
   }
