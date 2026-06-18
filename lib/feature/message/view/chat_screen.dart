@@ -28,6 +28,8 @@ class ChatScreen extends StatelessWidget {
     controller.fetchMessage(receiverId!,receiverName!);
     debugPrint("Receiver ID: $receiverId");
 
+
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Padding(
@@ -40,24 +42,9 @@ class ChatScreen extends StatelessWidget {
                 SizedBox(height: getHeight(20)),
                 Obx(() {
                   final isOnline = controller.onlineStatus[receiverId] ?? false;
-                  String getLastSeenText(String userId) {
-                    final isOnline = controller.onlineStatus[userId] ?? false;
-                    if (isOnline) return 'Online';
+                  final lastSeenText = controller.getLastSeenText(receiverId!);
 
-                    final lastSeenStr = controller.lastSeenMap[userId];
-                    if (lastSeenStr == null) return 'Offline';
 
-                    final lastSeenTime = DateTime.tryParse(lastSeenStr)?.toLocal();
-                    if (lastSeenTime == null) return 'Offline';
-
-                    final now = DateTime.now();
-                    final diff = now.difference(lastSeenTime);
-
-                    if (diff.inMinutes < 1) return 'Last seen just now';
-                    if (diff.inMinutes < 60) return 'Last seen ${diff.inMinutes} min ago';
-                    if (diff.inHours < 24) return 'Last seen ${diff.inHours} hour${diff.inHours > 1 ? 's' : ''} ago';
-                    return 'Last seen ${diff.inDays} day${diff.inDays > 1 ? 's' : ''} ago';
-                  }
 
                   return Row(
                     children: [
@@ -99,7 +86,7 @@ class ChatScreen extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  getLastSeenText(receiverId!),
+                                  lastSeenText,
                                   style: globalTextStyle(
                                     fontSize: 12,
                                     color: isOnline ? Colors.green : Colors.grey,

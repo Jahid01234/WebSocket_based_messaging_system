@@ -6,7 +6,11 @@ import 'package:websocket_based_messaging_system/core/const/app_size.dart';
 import 'core/routes/app_routes.dart';
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final bool isLoggedIn;
+  const MyApp({
+    super.key,
+    required this.isLoggedIn,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +21,7 @@ class MyApp extends StatelessWidget {
         scaffoldBackgroundColor: Colors.white
       ),
       debugShowCheckedModeBanner: false,
-      initialRoute: AppRoutes.login,
+      initialRoute: isLoggedIn ? AppRoutes.bottomNavBar : AppRoutes.login,
       getPages: AppRoutes.routes,
       builder: EasyLoading.init(),
     );

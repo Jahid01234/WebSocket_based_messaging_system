@@ -350,19 +350,39 @@ wss.on('connection', (ws) => {
     }
   });
 
-  ws.on('close', () => {
-    if (currentUserId) {
-      clients.delete(currentUserId);
-      lastSeen.set(currentUserId, new Date().toISOString());
-      console.log(`${currentUserId} disconnected`);
-      broadcast({
-            event: 'USER_STATUS',
-            userId: currentUserId,
-            isOnline: false,
-            lastSeen: new Date().toISOString()
-          });
-    }
-  });
+//  ws.on('close', () => {
+//    if (currentUserId) {
+//      clients.delete(currentUserId);
+//      lastSeen.set(currentUserId, new Date().toISOString());
+//      console.log(`${currentUserId} disconnected`);
+//      broadcast({
+//            event: 'USER_STATUS',
+//            userId: currentUserId,
+//            isOnline: false,
+//            lastSeen: new Date().toISOString()
+//          });
+//    }
+//  });
+ws.on('close', () => {
+  if (currentUserId) {
+    clients.delete(currentUserId);
+    const now = new Date().toISOString();
+    lastSeen.set(currentUserId, now);
+    console.log(`${currentUserId} disconnected`);
+
+    // ✅ সব connected client কে পাঠাও (exclude ছাড়া)
+    clients.forEach((clientWs) => {
+      if (clientWs.readyState === WebSocket.OPEN) {
+        clientWs.send(JSON.stringify({
+          event: 'USER_STATUS',
+          userId: currentUserId,
+          isOnline: false,
+          lastSeen: now
+        }));
+      }
+    });
+  }
+});
 });
 
 server.listen(PORT, () => {

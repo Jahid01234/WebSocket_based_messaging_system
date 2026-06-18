@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +31,9 @@ class MessageController extends GetxController {
   final RxMap<String, bool> onlineStatus = <String, bool>{}.obs;
   final RxMap<String, String> lastSeenMap = <String, String>{}.obs;
   TextEditingController messageController = TextEditingController();
+
+  Timer? _lastSeenTimer;
+  final RxInt _timerTick = 0.obs;
 
 
 
@@ -68,10 +72,12 @@ class MessageController extends GetxController {
         final isOnline = message['isOnline'] ?? false;
         if (userId != null) {
           onlineStatus[userId] = isOnline;
-          // ✅ এটা আছে কিনা দেখো
-          if (!isOnline && message['lastSeen'] != null) {
-            lastSeenMap[userId] = message['lastSeen'];
-            if (kDebugMode) print("Last seen saved: ${message['lastSeen']}");
+          if (!isOnline) {
+            final lastSeenValue = message['lastSeen'] as String? ?? DateTime.now().toUtc().toIso8601String();
+            lastSeenMap[userId] = lastSeenValue;
+            if (kDebugMode) print("Last seen saved: $lastSeenValue");
+          } else {
+            lastSeenMap.remove(userId);
           }
         }
       }
@@ -178,6 +184,10 @@ class MessageController extends GetxController {
         chatMessages.refresh();
       }
     };
+
+    _lastSeenTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _timerTick.value++;
+    });
   }
 
   void fetchMessage(String receiverId, String receiverName) {
@@ -286,6 +296,26 @@ class MessageController extends GetxController {
     } catch (e) {
       if (kDebugMode) print('Error uploading image: $e');
     }
+  }
+
+  String getLastSeenText(String userId) {
+    _timerTick.value;
+    final isOnline = onlineStatus[userId] ?? false;
+    if (isOnline) return 'Online';
+
+    final lastSeenStr = lastSeenMap[userId];
+    if (lastSeenStr == null) return 'Offline';
+
+    final lastSeenTime = DateTime.tryParse(lastSeenStr)?.toLocal();
+    if (lastSeenTime == null) return 'Offline';
+
+    final now = DateTime.now();
+    final diff = now.difference(lastSeenTime);
+
+    if (diff.inMinutes < 1) return 'Last seen just now';
+    if (diff.inMinutes < 60) return 'Last seen ${diff.inMinutes} min ago';
+    if (diff.inHours < 24) return 'Last seen ${diff.inHours} hour${diff.inHours > 1 ? 's' : ''} ago';
+    return 'Last seen ${diff.inDays} day${diff.inDays > 1 ? 's' : ''} ago';
   }
 
   String _formatTime(String isoString) {
